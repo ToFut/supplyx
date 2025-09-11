@@ -1,4 +1,5 @@
 import { useAppState } from '../context/AppStateContext'
+import ProjectSwitcher from './ProjectSwitcher'
 
 export default function Header() {
   const { state, switchRole, toggleSimulation } = useAppState()
@@ -6,12 +7,7 @@ export default function Header() {
   return (
     <header className="header">
       <div className="project-selector">
-        <div className="project-dropdown">
-          <span id="projectName">
-            {state.projectActive ? 'Miami Beach Hilton' : 'No Project Selected'}
-          </span>
-          <span>▼</span>
-        </div>
+        <ProjectSwitcher />
         
         {state.currentStage !== 'idle' && (
           <div className="workflow-stage">

@@ -63,30 +63,34 @@ function AppContent() {
   const handleFileUpload = (files: FileList) => {
     const fileArray = Array.from(files)
     setUploadedFiles(fileArray)
+    
+    // Always use the demo flow when files are uploaded
     updateState({ 
-      currentStage: 'extracting',
+      currentStage: 'upload-parsing',
       projectActive: true 
     })
+    setSimulationProgress(1)
     
-    // Simulate extraction process
+    // Directly move to key-elements after a delay, no intermediate stage
     setTimeout(() => {
       const mockExtracted = {
         items: [
-          { id: 1, name: 'King Size Beds', quantity: 150, specs: 'Luxury comfort, 180x200cm' },
-          { id: 2, name: 'Work Desks', quantity: 150, specs: 'Modern design with cable management' },
-          { id: 3, name: 'Smart TVs', quantity: 150, specs: '55" 4K displays with mounting' },
-          { id: 4, name: 'Mini Fridges', quantity: 150, specs: 'Energy efficient, 45L capacity' },
-          { id: 5, name: 'Bathroom Fixtures', quantity: 150, specs: 'Premium chrome finish set' }
+          { id: 1, name: 'King Size Beds', quantity: 150, specs: 'Luxury comfort, 180x200cm', zone: 'Guest Rooms' },
+          { id: 2, name: 'Work Desks', quantity: 150, specs: 'Modern design with cable management', zone: 'Guest Rooms' },
+          { id: 3, name: 'Smart TVs', quantity: 150, specs: '55" 4K displays with mounting', zone: 'Guest Rooms' },
+          { id: 4, name: 'Bathroom Fixtures', quantity: 150, specs: 'Premium chrome finish set', zone: 'Bathrooms' },
+          { id: 5, name: 'Lobby Seating', quantity: 45, specs: 'Fire-rated upholstery', zone: 'Lobby' }
         ],
         totalItems: 5,
-        totalUnits: 750
+        totalUnits: 645
       }
       setExtractedData(mockExtracted)
       updateState({ 
-        currentStage: 'reviewing',
+        currentStage: 'key-elements',
         extractedItems: mockExtracted.items.length 
       })
-    }, 3000)
+      setSimulationProgress(2)
+    }, 4000)
   }
 
   const handleStartMatching = () => {
@@ -437,7 +441,7 @@ function AppContent() {
             {renderMainContent()}
           </div>
           <div className="chat-panel">
-            <ChatPanel />
+            <ChatPanel onFileUpload={handleFileUpload} onRunDemo={handleRunDemo} />
           </div>
         </div>
       </div>
@@ -510,23 +514,97 @@ function HomeView({ onRunDemo, onFileUpload, uploadedFiles, extractedData, onSta
       {state.currentStage === 'reviewing' && extractedData && (
         <div className="review-zone">
           <UploadWorkflow currentStep="review" />
-          <h2 className="section-title">Extracted Requirements</h2>
-          <div className="requirements-grid">
-            {extractedData.items.map((item: any) => (
-              <div key={item.id} className="requirement-card">
-                <div className="requirement-icon">📦</div>
-                <div className="requirement-info">
-                  <h3 className="requirement-name">{item.name}</h3>
-                  <p className="requirement-specs">{item.specs}</p>
-                  <div className="requirement-quantity">Qty: {item.quantity}</div>
-                </div>
-              </div>
-            ))}
+          
+          {/* Elegant Header Section */}
+          <div className="extracted-header">
+            <h2 className="extracted-title">Extracted Requirements</h2>
+            <p className="extracted-subtitle">We've identified {extractedData.totalItems} categories • {extractedData.totalUnits} total units</p>
           </div>
-          <div className="action-panel">
-            <button onClick={onStartMatching} className="btn-primary-pro">
-              <span>🔍</span>
-              <span>Find Suppliers</span>
+
+          {/* Refined Requirements Grid */}
+          <div className="elegant-requirements-grid">
+            {extractedData.items.map((item: any, index: number) => {
+              const icons = {
+                'King Size Beds': '🛏️',
+                'Work Desks': '💼',
+                'Smart TVs': '📺',
+                'Mini Fridges': '❄️',
+                'Bathroom Fixtures': '🚿'
+              };
+              
+              const colors = [
+                'from-violet-500 to-purple-600',
+                'from-blue-500 to-cyan-600',
+                'from-emerald-500 to-teal-600',
+                'from-amber-500 to-orange-600',
+                'from-rose-500 to-pink-600'
+              ];
+              
+              return (
+                <div 
+                  key={item.id} 
+                  className="elegant-requirement-card"
+                  style={{
+                    animationDelay: `${index * 100}ms`
+                  }}
+                >
+                  {/* Gradient Background */}
+                  <div className={`requirement-gradient bg-gradient-to-br ${colors[index % colors.length]}`}>
+                    <span className="requirement-icon-elegant">
+                      {icons[item.name as keyof typeof icons] || '📦'}
+                    </span>
+                  </div>
+                  
+                  {/* Content Section */}
+                  <div className="requirement-content">
+                    <div className="requirement-header">
+                      <h3 className="requirement-title">{item.name}</h3>
+                      <div className="requirement-quantity-badge">
+                        <span className="quantity-number">{item.quantity}</span>
+                        <span className="quantity-label">units</span>
+                      </div>
+                    </div>
+                    
+                    <p className="requirement-description">{item.specs}</p>
+                    
+                    {/* Status Bar */}
+                    <div className="requirement-status">
+                      <div className="status-indicator">
+                        <div className="status-dot"></div>
+                        <span className="status-text">Ready for sourcing</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Hover Overlay */}
+                  <div className="requirement-overlay">
+                    <button className="view-details-btn">
+                      View Details
+                      <svg className="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M5 12h14M12 5l7 7-7 7"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          
+          {/* Action Section */}
+          <div className="elegant-action-panel">
+            <div className="action-info">
+              <svg className="info-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 16v-4M12 8h.01"/>
+              </svg>
+              <span>All items validated and ready for supplier matching</span>
+            </div>
+            <button onClick={onStartMatching} className="elegant-primary-btn">
+              <span>Find Qualified Suppliers</span>
+              <svg className="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.35-4.35"/>
+              </svg>
             </button>
           </div>
         </div>
@@ -550,79 +628,204 @@ function HomeView({ onRunDemo, onFileUpload, uploadedFiles, extractedData, onSta
       )}
 
       {state.currentStage === 'matched' && state.suppliers.length > 0 && (
-        <div className="suppliers-zone">
-          <h2 className="section-title">Matched Suppliers</h2>
-          <div className="suppliers-grid">
-            {state.suppliers.map((supplier: any) => (
-              <div 
-                key={supplier.id} 
-                className={`supplier-card selectable ${selectedSuppliers.has(supplier.id) ? 'selected' : ''}`}
-                onClick={() => {
-                  const newSelected = new Set(selectedSuppliers)
-                  if (newSelected.has(supplier.id)) {
-                    newSelected.delete(supplier.id)
-                  } else {
-                    newSelected.add(supplier.id)
-                  }
-                  setSelectedSuppliers(newSelected)
-                }}
-              >
-                {selectedSuppliers.has(supplier.id) && (
-                  <div className="selection-indicator">
-                    <div className="selection-checkbox">
-                      <span className="checkmark">✓</span>
-                    </div>
-                    <span className="selection-label">Selected</span>
-                  </div>
-                )}
-                <div className="card-header">
-                  <div className="supplier-logo">
-                    <div className="logo-placeholder">
-                      {supplier.name.split(' ').map((w: string) => w[0]).join('')}
-                    </div>
-                  </div>
-                  <div className="supplier-info">
-                    <h3 className="supplier-name">{supplier.name}</h3>
-                    <p className="supplier-tagline">{supplier.location}</p>
-                  </div>
-                  <div className="match-badge">
-                    <span className="match-score">{supplier.matchScore}%</span>
-                    <span className="match-label">Match</span>
-                  </div>
-                </div>
-                <div className="supplier-details">
-                  <div className="detail-item">
-                    <span className="detail-icon">⭐</span>
-                    <span className="detail-text">{supplier.rating}/5.0 Rating</span>
-                  </div>
-                  <div className="detail-item">
-                    <span className="detail-icon">⏱️</span>
-                    <span className="detail-text">{supplier.responseTime} Response</span>
-                  </div>
-                </div>
-                <div className="supplier-strengths">
-                  {supplier.specialties.map((spec: string, idx: number) => (
-                    <span key={idx} className="strength-tag">{spec}</span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="action-panel enhanced">
-            <div className="selection-summary">
-              <div className="summary-text">
-                <span className="selected-count">{selectedSuppliers.size} Suppliers Selected</span>
-                <span className="selected-items">For {extractedData?.items.length || 0} items</span>
-              </div>
+        <div className="elegant-suppliers-zone">
+          {/* Header Section */}
+          <div className="suppliers-header">
+            <div>
+              <h2 className="suppliers-title">Qualified Suppliers</h2>
+              <p className="suppliers-subtitle">We've identified {state.suppliers.length} verified suppliers matching your requirements</p>
             </div>
-            <button 
-              onClick={onSendRFQ} 
-              className={`btn-primary-pro ${selectedSuppliers.size === 0 ? 'disabled' : ''}`}
-              disabled={selectedSuppliers.size === 0}
-            >
-              <span>📨</span>
-              <span>Send RFQ to {selectedSuppliers.size} Supplier(s)</span>
-            </button>
+            <div className="view-toggle">
+              <button className="view-btn active">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="7" height="7"/>
+                  <rect x="14" y="3" width="7" height="7"/>
+                  <rect x="3" y="14" width="7" height="7"/>
+                  <rect x="14" y="14" width="7" height="7"/>
+                </svg>
+                Grid
+              </button>
+              <button className="view-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="8" y1="6" x2="21" y2="6"/>
+                  <line x1="8" y1="12" x2="21" y2="12"/>
+                  <line x1="8" y1="18" x2="21" y2="18"/>
+                  <line x1="3" y1="6" x2="3.01" y2="6"/>
+                  <line x1="3" y1="12" x2="3.01" y2="12"/>
+                  <line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+                List
+              </button>
+            </div>
+          </div>
+
+          {/* Supplier Cards Grid */}
+          <div className="elegant-suppliers-grid">
+            {state.suppliers.map((supplier: any, index: number) => {
+              const isSelected = selectedSuppliers.has(supplier.id);
+              const gradients = [
+                'from-blue-500 to-indigo-600',
+                'from-purple-500 to-pink-600',
+                'from-emerald-500 to-teal-600'
+              ];
+              
+              return (
+                <div 
+                  key={supplier.id}
+                  className={`elegant-supplier-card ${isSelected ? 'selected' : ''}`}
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  {/* Selection Checkbox */}
+                  <div className="supplier-selection">
+                    <input
+                      type="checkbox"
+                      id={`supplier-${supplier.id}`}
+                      checked={isSelected}
+                      onChange={() => {
+                        const newSelected = new Set(selectedSuppliers)
+                        if (newSelected.has(supplier.id)) {
+                          newSelected.delete(supplier.id)
+                        } else {
+                          newSelected.add(supplier.id)
+                        }
+                        setSelectedSuppliers(newSelected)
+                      }}
+                      className="supplier-checkbox"
+                    />
+                    <label htmlFor={`supplier-${supplier.id}`} className="checkbox-label">
+                      <svg className="checkbox-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                        <polyline points="20 6 9 17 4 12"/>
+                      </svg>
+                    </label>
+                  </div>
+
+                  {/* Match Score Badge */}
+                  <div className="match-indicator">
+                    <div className="match-circle">
+                      <svg className="progress-ring" width="60" height="60">
+                        <circle className="progress-ring-bg" cx="30" cy="30" r="24"/>
+                        <circle 
+                          className="progress-ring-fill" 
+                          cx="30" cy="30" r="24"
+                          style={{
+                            strokeDasharray: `${(supplier.matchScore / 100) * 150.8} 150.8`
+                          }}
+                        />
+                      </svg>
+                      <div className="match-percentage">{supplier.matchScore}%</div>
+                    </div>
+                    <span className="match-text">Match</span>
+                  </div>
+
+                  {/* Main Content */}
+                  <div className="supplier-content">
+                    {/* Avatar and Info */}
+                    <div className="supplier-header">
+                      <div className={`supplier-avatar bg-gradient-to-br ${gradients[index % gradients.length]}`}>
+                        <span className="avatar-text">
+                          {supplier.name.split(' ').map((w: string) => w[0]).join('')}
+                        </span>
+                      </div>
+                      <div className="supplier-identity">
+                        <h3 className="supplier-name">{supplier.name}</h3>
+                        <div className="supplier-location">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                          </svg>
+                          {supplier.location}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Stats */}
+                    <div className="supplier-stats">
+                      <div className="stat-item">
+                        <div className="stat-icon gold">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                          </svg>
+                        </div>
+                        <div className="stat-value">{supplier.rating}</div>
+                        <div className="stat-label">Rating</div>
+                      </div>
+                      <div className="stat-item">
+                        <div className="stat-icon blue">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <polyline points="12 6 12 12 16 14"/>
+                          </svg>
+                        </div>
+                        <div className="stat-value">{supplier.responseTime}</div>
+                        <div className="stat-label">Response</div>
+                      </div>
+                    </div>
+
+                    {/* Specialties */}
+                    <div className="supplier-specialties">
+                      {supplier.specialties.map((spec: string, idx: number) => (
+                        <span key={idx} className="specialty-badge">{spec}</span>
+                      ))}
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="supplier-actions">
+                      <button className="action-btn secondary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                          <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        View Profile
+                      </button>
+                      <button className="action-btn primary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                          <polyline points="22,6 12,13 2,6"/>
+                        </svg>
+                        Contact
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Bottom Action Bar */}
+          <div className="elegant-action-bar">
+            <div className="selection-info">
+              <div className="selection-count">
+                <span className="count-number">{selectedSuppliers.size}</span>
+                <span className="count-label">of {state.suppliers.length} selected</span>
+              </div>
+              {selectedSuppliers.size > 0 && (
+                <button className="clear-btn" onClick={() => setSelectedSuppliers(new Set())}>
+                  Clear selection
+                </button>
+              )}
+            </div>
+            
+            <div className="action-buttons">
+              <button className="btn-secondary">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                  <line x1="3" y1="6" x2="21" y2="6"/>
+                  <path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
+                Compare Selected
+              </button>
+              <button 
+                onClick={onSendRFQ}
+                className={`btn-primary ${selectedSuppliers.size === 0 ? 'disabled' : ''}`}
+                disabled={selectedSuppliers.size === 0}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <line x1="22" y1="2" x2="11" y2="13"/>
+                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+                Send RFQ to {selectedSuppliers.size} Supplier{selectedSuppliers.size !== 1 ? 's' : ''}
+              </button>
+            </div>
           </div>
         </div>
       )}

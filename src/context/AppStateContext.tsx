@@ -4,6 +4,7 @@ interface AppState {
   currentRole: 'buyer' | 'supplier'
   currentView: string
   currentStage: string
+  currentProjectId: string
   projectActive: boolean
   extractedItems: number
   suppliers: any[]
@@ -47,6 +48,7 @@ const initialState: AppState = {
   currentRole: 'buyer',
   currentView: 'home',
   currentStage: 'idle',
+  currentProjectId: 'miami-beach-hotel',
   projectActive: false,
   extractedItems: 0,
   suppliers: [],

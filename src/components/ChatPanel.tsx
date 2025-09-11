@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useAppState } from '../context/AppStateContext'
+import useTextSelection from '../hooks/useTextSelection'
 
 interface Message {
   id: string
@@ -18,9 +19,15 @@ interface Action {
   variant?: 'primary' | 'secondary' | 'ghost' | 'success' | 'warning'
 }
 
-export default function ChatPanel() {
+interface ChatPanelProps {
+  onFileUpload?: (files: FileList) => void
+  onRunDemo?: () => void
+}
+
+export default function ChatPanel({ onFileUpload, onRunDemo }: ChatPanelProps = {}) {
   const { state, updateState } = useAppState()
   const messagesEndRef = useRef<HTMLDivElement>(null)
+  const { selectedText, highlightedTexts, clearSelection } = useTextSelection()
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',
@@ -37,11 +44,54 @@ export default function ChatPanel() {
   const [inputValue, setInputValue] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const [showQuickActions, setShowQuickActions] = useState(true)
+  const [showHighlightPrompt, setShowHighlightPrompt] = useState(false)
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
+
+  // Handle text selection and show prompt
+  useEffect(() => {
+    if (selectedText && selectedText.text.length > 10) {
+      setShowHighlightPrompt(true)
+      setTimeout(() => setShowHighlightPrompt(false), 5000)
+    }
+  }, [selectedText])
+
+  // Auto-inject highlighted text into chat
+  const handleHighlightChat = () => {
+    if (!selectedText) return
+    
+    const highlightMessage: Message = {
+      id: `highlight-${Date.now()}`,
+      sender: 'user',
+      text: `I'd like to discuss this: "${selectedText.text}" (from ${selectedText.source})`,
+      timestamp: new Date()
+    }
+    
+    setMessages(prev => [...prev, highlightMessage])
+    setShowHighlightPrompt(false)
+    clearSelection()
+    setIsTyping(true)
+    
+    setTimeout(() => {
+      const aiResponse: Message = {
+        id: `ai-highlight-${Date.now()}`,
+        sender: 'ai',
+        text: `I see you've highlighted text from ${selectedText.source}. Let me help you with that.\n\nThe text mentions: "${selectedText.text.substring(0, 100)}${selectedText.text.length > 100 ? '...' : ''}"\n\nWhat specific aspect would you like to explore?`,
+        actions: [
+          { text: 'Get Details', action: 'getDetails', icon: '🔍' },
+          { text: 'Find Similar', action: 'findSimilar', icon: '🔄' },
+          { text: 'Take Action', action: 'takeAction', primary: true, icon: '⚡' }
+        ],
+        timestamp: new Date(),
+        type: 'text'
+      }
+      setMessages(prev => [...prev, aiResponse])
+      setIsTyping(false)
+    }, 1000)
+  }
 
   // Stage-specific helper messages with actions - EXACT from SUPPLYxProcess.md
   const getStageMessage = (stage: string): { text: string; actions?: Action[] } => {
@@ -306,8 +356,18 @@ export default function ChatPanel() {
       switch (action) {
         case 'startUpload':
         case 'startProject':
-          updateState({ currentStage: 'upload-parsing' })
-          response.text = "Perfect! You can now drag and drop your files or click to browse."
+          // Trigger the file input click
+          setTimeout(() => {
+            const fileInput = document.getElementById('chat-file-upload') as HTMLInputElement
+            if (fileInput) {
+              fileInput.click()
+              response.text = "Opening file selector..."
+            } else {
+              // Fallback - update stage and show upload area
+              updateState({ currentStage: 'upload-parsing' })
+              response.text = "Perfect! You can now drag and drop your files or click the 📎 button below to browse."
+            }
+          }, 100)
           response.type = 'success'
           break
           
@@ -405,8 +465,13 @@ export default function ChatPanel() {
           break
           
         case 'runDemo':
-          updateState({ currentStage: 'upload-parsing' })
-          response.text = "🎬 Starting demo with Miami Beach Hotel renovation project..."
+          if (onRunDemo) {
+            onRunDemo()
+            response.text = "🎬 Starting demo with Miami Beach Hotel renovation project..."
+          } else {
+            updateState({ currentStage: 'upload-parsing' })
+            response.text = "🎬 Starting demo simulation..."
+          }
           response.type = 'system'
           break
           
@@ -540,6 +605,28 @@ export default function ChatPanel() {
       </div>
 
       <div className="chat-messages-container">
+        {showHighlightPrompt && selectedText && (
+          <div className="highlight-prompt glass-effect fade-in">
+            <div className="highlight-content">
+              <span className="highlight-icon">✨</span>
+              <span className="highlight-text">Text highlighted from {selectedText.source}</span>
+            </div>
+            <div className="highlight-actions">
+              <button 
+                className="highlight-action-btn primary"
+                onClick={handleHighlightChat}
+              >
+                <span>💬</span> Chat about this
+              </button>
+              <button 
+                className="highlight-action-btn"
+                onClick={() => setShowHighlightPrompt(false)}
+              >
+                <span>✖️</span> Dismiss
+              </button>
+            </div>
+          </div>
+        )}
         <div className="chat-messages">
           {messages.map(message => (
             <div key={message.id} className={`message ${message.sender} ${message.type || ''} fade-in`}>
@@ -608,15 +695,98 @@ export default function ChatPanel() {
             <button className="quick-action" onClick={() => handleActionClick('viewTimeline', 'View Timeline')}>
               <span>📅</span> Timeline
             </button>
+            {highlightedTexts.length > 0 && (
+              <button className="quick-action highlight-count" title={`${highlightedTexts.length} highlighted text${highlightedTexts.length > 1 ? 's' : ''}`}>
+                <span>🖍️</span> {highlightedTexts.length}
+              </button>
+            )}
           </div>
         )}
       </div>
 
       <div className="chat-input-container">
         <div className="chat-input">
-          <button className="input-action" title="Attach file">
+          <button 
+            className="input-action" 
+            title="Attach file"
+            onClick={() => {
+              const fileInput = document.getElementById('chat-file-upload') as HTMLInputElement
+              fileInput?.click()
+            }}
+          >
             <span>📎</span>
           </button>
+          <input
+            id="chat-file-upload"
+            type="file"
+            multiple
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              if (e.target.files && e.target.files.length > 0) {
+                if (onFileUpload) {
+                  // Use the parent's file upload handler
+                  onFileUpload(e.target.files)
+                  
+                  // Add a message about file upload
+                  const uploadMessage: Message = {
+                    id: `upload-${Date.now()}`,
+                    sender: 'user',
+                    text: `Uploading ${e.target.files.length} file(s)...`,
+                    timestamp: new Date()
+                  }
+                  setMessages(prev => [...prev, uploadMessage])
+                  
+                  // Add processing message
+                  setIsTyping(true)
+                  setTimeout(() => {
+                    const processMessage: Message = {
+                      id: `process-${Date.now()}`,
+                      sender: 'ai',
+                      text: `Processing ${e.target.files!.length} file(s). Extracting requirements...`,
+                      timestamp: new Date(),
+                      type: 'success'
+                    }
+                    setMessages(prev => [...prev, processMessage])
+                    setIsTyping(false)
+                  }, 500)
+                } else {
+                  // Fallback if no handler provided
+                  updateState({ 
+                    currentStage: 'upload-parsing',
+                    projectActive: true
+                  })
+                  
+                  // Add a message about file upload
+                  const uploadMessage: Message = {
+                    id: `upload-${Date.now()}`,
+                    sender: 'user',
+                    text: `Uploading ${e.target.files.length} file(s)...`,
+                    timestamp: new Date()
+                  }
+                  setMessages(prev => [...prev, uploadMessage])
+                  
+                  // Simulate file processing
+                  setIsTyping(true)
+                  setTimeout(() => {
+                    const processMessage: Message = {
+                      id: `process-${Date.now()}`,
+                      sender: 'ai',
+                      text: `Processing ${e.target.files!.length} file(s). Extracting requirements...`,
+                      timestamp: new Date(),
+                      type: 'success'
+                    }
+                    setMessages(prev => [...prev, processMessage])
+                    setIsTyping(false)
+                    
+                    // Move to key elements stage after processing
+                    setTimeout(() => {
+                      updateState({ currentStage: 'key-elements' })
+                    }, 3000)
+                  }, 500)
+                }
+              }
+            }}
+          />
           <input
             type="text"
             value={inputValue}
